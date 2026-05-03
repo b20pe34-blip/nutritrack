@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="NutriTrack" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>NutriTrack</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273449;
+    --border: rgba(255,255,255,0.08);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --hint: #475569;
+    --cal: #f97316;
+    --pro: #22d3ee;
+    --fat: #facc15;
+    --carb: #a78bfa;
+    --danger: #f87171;
+    --accent: #3b82f6;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Text', sans-serif; min-height: 100vh; overscroll-behavior: none; }
+  body { padding-top: calc(var(--safe-top) + 0px); padding-bottom: calc(var(--safe-bot) + 80px); }
+
+  /* Header */
+  .header { position: sticky; top: 0; z-index: 100; background: rgba(15,23,42,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 0.5px solid var(--border); padding: calc(var(--safe-top) + 12px) 16px 12px; }
+  .header-row { display: flex; justify-content: space-between; align-items: center; }
+  .app-name { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .app-name span { color: var(--accent); }
+  .date-badge { font-size: 11px; color: var(--muted); background: var(--surface); padding: 4px 10px; border-radius: 20px; border: 0.5px solid var(--border); }
+
+  /* Summary */
+  .summary { padding: 14px 16px; }
+  .summary-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--hint); margin-bottom: 10px; }
+  .macro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .macro-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 14px; padding: 11px 13px; }
+  .macro-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .macro-name { font-size: 11px; color: var(--muted); }
+  .macro-pct { font-size: 10px; }
+  .macro-val { font-size: 22px; font-weight: 600; line-height: 1; }
+  .macro-unit-label { font-size: 11px; color: var(--muted); margin-left: 2px; }
+  .pbar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .pfill { height: 100%; border-radius: 2px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+  .c-cal { color: var(--cal); } .c-pro { color: var(--pro); } .c-fat { color: var(--fat); } .c-carb { color: var(--carb); }
+  .f-cal { background: var(--cal); } .f-pro { background: var(--pro); } .f-fat { background: var(--fat); } .f-carb { background: var(--carb); }
+
+  /* Meals */
+  .meals { padding: 0 16px; }
+  .meal-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+  .meal-header { display: flex; justify-content: space-between; align-items: center; padding: 13px 15px; border-bottom: 0.5px solid var(--border); }
+  .meal-left { display: flex; align-items: center; gap: 9px; }
+  .meal-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .icon-breakfast { background: rgba(249,115,22,0.15); }
+  .icon-lunch { background: rgba(34,211,238,0.12); }
+  .icon-snack { background: rgba(250,204,21,0.12); }
+  .icon-dinner { background: rgba(167,139,250,0.12); }
+  .meal-title { font-size: 15px; font-weight: 600; }
+  .meal-kcal { font-size: 12px; color: var(--muted); }
+
+  .food-list { padding: 4px 0; }
+  .food-row { display: flex; align-items: center; padding: 9px 15px; border-bottom: 0.5px solid var(--border); }
+  .food-row:last-child { border-bottom: none; }
+  .food-info { flex: 1; min-width: 0; }
+  .food-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .food-qty-label { font-size: 11px; color: var(--hint); margin-top: 1px; }
+  .food-macros { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .food-cal-val { font-size: 13px; font-weight: 600; color: var(--cal); margin: 0 10px; white-space: nowrap; }
+  .del-btn { background: none; border: none; color: var(--hint); font-size: 16px; cursor: pointer; padding: 4px; border-radius: 6px; line-height: 1; }
+  .del-btn:active { background: rgba(248,113,113,0.15); color: var(--danger); }
+  .empty-msg { padding: 10px 15px; font-size: 12px; color: var(--hint); }
+
+  /* Add food panel */
+  .add-panel { border-top: 0.5px solid var(--border); padding: 12px 14px; }
+  .toggle-add { width: 100%; background: rgba(59,130,246,0.1); border: 0.5px dashed rgba(59,130,246,0.4); border-radius: 10px; padding: 9px; font-size: 13px; color: var(--accent); cursor: pointer; letter-spacing: 0.2px; }
+  .toggle-add:active { opacity: 0.7; }
+  .search-box { width: 100%; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 14px; color: var(--text); margin-bottom: 9px; }
+  .search-box:focus { outline: none; border-color: var(--accent); }
+  .search-box::placeholder { color: var(--hint); }
+  .food-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 130px; overflow-y: auto; margin-bottom: 9px; padding-right: 2px; }
+  .chip { background: var(--surface2); border: 0.5px solid var(--border); border-radius: 20px; padding: 5px 11px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .chip:active { transform: scale(0.96); }
+  .chip.active { background: rgba(59,130,246,0.18); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+  .qty-row { display: flex; gap: 7px; align-items: center; }
+  .qty-in { width: 72px; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 10px; padding: 9px 10px; font-size: 14px; color: var(--text); }
+  .qty-in:focus { outline: none; border-color: var(--accent); }
+  .unit-sel { flex: 1; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 10px; padding: 9px 10px; font-size: 14px; color: var(--text); appearance: none; -webkit-appearance: none; }
+  .unit-sel:focus { outline: none; border-color: var(--accent); }
+  .add-item-btn { background: var(--accent); border: none; border-radius: 10px; padding: 9px 16px; font-size: 14px; font-weight: 600; color: white; cursor: pointer; white-space: nowrap; }
+  .add-item-btn:active { opacity: 0.8; transform: scale(0.97); }
+  .add-item-btn:disabled { opacity: 0.3; }
+  .preview { font-size: 11px; color: var(--muted); margin-top: 7px; min-height: 16px; }
+  .done-btn { width: 100%; background: none; border: 0.5px solid var(--border); border-radius: 10px; padding: 8px; font-size: 12px; color: var(--hint); cursor: pointer; margin-top: 9px; }
+  .done-btn:active { opacity: 0.7; }
+
+  /* Bottom tab bar */
+  .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 0.5px solid var(--border); padding: 8px 0 calc(var(--safe-bot) + 8px); display: flex; justify-content: space-around; z-index: 200; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 20px; cursor: pointer; }
+  .tab-icon { font-size: 20px; }
+  .tab-label { font-size: 10px; color: var(--hint); }
+  .tab.active .tab-label { color: var(--accent); }
+
+  /* Reset confirm */
+  .reset-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; align-items: center; justify-content: center; padding: 20px; }
+  .reset-overlay.show { display: flex; }
+  .reset-box { background: var(--surface); border: 0.5px solid var(--border); border-radius: 18px; padding: 24px 20px; max-width: 320px; width: 100%; text-align: center; }
+  .reset-title { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .reset-msg { font-size: 14px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .reset-btns { display: flex; gap: 10px; }
+  .reset-btns button { flex: 1; padding: 12px; border-radius: 12px; font-size: 15px; font-weight: 600; border: none; cursor: pointer; }
+  .btn-cancel { background: var(--surface2); color: var(--text); }
+  .btn-reset { background: var(--danger); color: white; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div class="app-name">Nutri<span>Track</span></div>
+    <div class="date-badge" id="dateBadge"></div>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="summary-label">Today's nutrition</div>
+  <div class="macro-grid">
+    <div class="macro-card">
+      <div class="macro-top"><span class="macro-name">Calories</span><span class="macro-pct c-cal" id="pct-cal">0%</span></div>
+      <div><span class="macro-val c-cal" id="tot-cal">0</span><span class="macro-unit-label">kcal</span></div>
+      <div class="pbar"><div class="pfill f-cal" id="pb-cal" style="width:0%"></div></div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-top"><span class="macro-name">Protein</span><span class="macro-pct c-pro" id="pct-pro">0%</span></div>
+      <div><span class="macro-val c-pro" id="tot-pro">0</span><span class="macro-unit-label">g</span></div>
+      <div class="pbar"><div class="pfill f-pro" id="pb-pro" style="width:0%"></div></div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-top"><span class="macro-name">Fat</span><span class="macro-pct c-fat" id="pct-fat">0%</span></div>
+      <div><span class="macro-val c-fat" id="tot-fat">0</span><span class="macro-unit-label">g</span></div>
+      <div class="pbar"><div class="pfill f-fat" id="pb-fat" style="width:0%"></div></div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-top"><span class="macro-name">Carbs</span><span class="macro-pct c-carb" id="pct-carb">0%</span></div>
+      <div><span class="macro-val c-carb" id="tot-carb">0</span><span class="macro-unit-label">g</span></div>
+      <div class="pbar"><div class="pfill f-carb" id="pb-carb" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="meals" id="mealsContainer"></div>
+
+<div class="tab-bar">
+  <div class="tab active"><div class="tab-icon">🥗</div><div class="tab-label">Today</div></div>
+  <div class="tab" onclick="showReset()"><div class="tab-icon">🔄</div><div class="tab-label">Reset</div></div>
+</div>
+
+<div class="reset-overlay" id="resetOverlay">
+  <div class="reset-box">
+    <div class="reset-title">Reset today's log?</div>
+    <div class="reset-msg">All food entries for today will be cleared. This cannot be undone.</div>
+    <div class="reset-btns">
+      <button class="btn-cancel" onclick="hideReset()">Cancel</button>
+      <button class="btn-reset" onclick="doReset()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GOALS = { cal: 2000, pro: 120, fat: 65, carb: 250 };
+
+const FOODS = [
+  { name:"Boiled egg", cal:155, pro:13, fat:11, carb:1.1, unit:"pieces", per:50 },
+  { name:"Egg white", cal:52, pro:11, fat:0.2, carb:0.7, unit:"pieces", per:33 },
+  { name:"Sweet potato", cal:86, pro:1.6, fat:0.1, carb:20, unit:"g", per:100 },
+  { name:"Chapati", cal:104, pro:3.1, fat:1.9, carb:20, unit:"pieces", per:40 },
+  { name:"Chicken breast", cal:165, pro:31, fat:3.6, carb:0, unit:"g", per:100 },
+  { name:"Ladies finger (okra)", cal:33, pro:1.9, fat:0.2, carb:7.5, unit:"g", per:100 },
+  { name:"Carrot", cal:41, pro:0.9, fat:0.2, carb:10, unit:"g", per:100 },
+  { name:"Kovakka (ivy gourd)", cal:18, pro:1.2, fat:0.1, carb:3.9, unit:"g", per:100 },
+  { name:"Protein powder (whey)", cal:120, pro:25, fat:1.5, carb:3, unit:"scoops", per:30 },
+  { name:"Dosa", cal:133, pro:3.4, fat:0.5, carb:28, unit:"pieces", per:70 },
+  { name:"Idiyappam", cal:166, pro:3, fat:0.5, carb:37, unit:"pieces", per:80 },
+  { name:"Alfalfa sprouts", cal:23, pro:4, fat:0.7, carb:2.1, unit:"g", per:100 },
+  { name:"Idli", cal:39, pro:1.6, fat:0.2, carb:8.3, unit:"pieces", per:40 },
+  { name:"Rice (cooked)", cal:130, pro:2.7, fat:0.3, carb:28, unit:"g", per:100 },
+  { name:"Dal (cooked)", cal:116, pro:9, fat:0.4, carb:20, unit:"g", per:100 },
+  { name:"Banana", cal:89, pro:1.1, fat:0.3, carb:23, unit:"pieces", per:100 },
+  { name:"Apple", cal:52, pro:0.3, fat:0.2, carb:14, unit:"pieces", per:182 },
+  { name:"Milk (whole)", cal:61, pro:3.2, fat:3.3, carb:4.8, unit:"ml", per:100 },
+  { name:"Curd (yogurt)", cal:60, pro:3.5, fat:3.3, carb:4.7, unit:"g", per:100 },
+  { name:"Paneer", cal:265, pro:18, fat:21, carb:1.2, unit:"g", per:100 },
+  { name:"Sambar", cal:55, pro:3.1, fat:1.5, carb:8.5, unit:"ml", per:100 },
+  { name:"Coconut chutney", cal:160, pro:1.5, fat:14, carb:7, unit:"tbsp", per:30 },
+  { name:"Oats", cal:379, pro:13, fat:6.5, carb:68, unit:"g", per:100 },
+  { name:"Wheat bread", cal:75, pro:2.7, fat:0.9, carb:14, unit:"slices", per:30 },
+  { name:"Peanut butter", cal:188, pro:8, fat:16, carb:6, unit:"tbsp", per:32 },
+  { name:"Tomato", cal:18, pro:0.9, fat:0.2, carb:3.9, unit:"pieces", per:100 },
+  { name:"Onion", cal:40, pro:1.1, fat:0.1, carb:9.3, unit:"pieces", per:100 },
+  { name:"Spinach", cal:23, pro:2.9, fat:0.4, carb:3.6, unit:"g", per:100 },
+  { name:"Green beans", cal:31, pro:1.8, fat:0.1, carb:7, unit:"g", per:100 },
+  { name:"Fish (rohu)", cal:97, pro:17, fat:2.7, carb:0, unit:"g", per:100 },
+  { name:"Ghee", cal:112, pro:0, fat:12.7, carb:0, unit:"tsp", per:14 },
+  { name:"Coconut oil", cal:121, pro:0, fat:13.6, carb:0, unit:"tsp", per:14 },
+];
+
+const UNITS = ["g","ml","pieces","scoops","tbsp","tsp","slices"];
+
+const MEAL_DEFS = [
+  { id:"breakfast", name:"Breakfast", icon:"🌅", cls:"icon-breakfast" },
+  { id:"lunch",     name:"Lunch",     icon:"☀️",  cls:"icon-lunch" },
+  { id:"snack",     name:"Evening Snack", icon:"🍎", cls:"icon-snack" },
+  { id:"dinner",    name:"Dinner",    icon:"🌙", cls:"icon-dinner" },
+];
+
+const TODAY = new Date().toISOString().slice(0,10);
+const STORE_KEY = "nutritrack_" + TODAY;
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  const s = {};
+  MEAL_DEFS.forEach(m => s[m.id] = { items:[], showAdd:false, search:"", selFood:null, qty:"", selUnit:null });
+  return s;
+}
+
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function getDate() {
+  return new Date().toLocaleDateString("en-IN", { weekday:"short", day:"numeric", month:"short" });
+}
+
+function calc(food, qty, unit) {
+  let q = parseFloat(qty) || 0;
+  const factor = (unit === "g" || unit === "ml") ? q / food.per : (q * food.per) / food.per * q / 1;
+  const f2 = (unit === "g" || unit === "ml") ? q / food.per : q;
+  return {
+    cal: Math.round(food.cal * f2),
+    pro: Math.round(food.pro * f2 * 10) / 10,
+    fat: Math.round(food.fat * f2 * 10) / 10,
+    carb: Math.round(food.carb * f2 * 10) / 10,
+  };
+}
+
+function getTotals() {
+  let cal=0,pro=0,fat=0,carb=0;
+  MEAL_DEFS.forEach(m => state[m.id].items.forEach(i => { cal+=i.cal;pro+=i.pro;fat+=i.fat;carb+=i.carb; }));
+  return { cal:Math.round(cal), pro:Math.round(pro*10)/10, fat:Math.round(fat*10)/10, carb:Math.round(carb*10)/10 };
+}
+
+function pct(v, goal) { return Math.min(100, Math.round(v/goal*100)); }
+
+function updateSummary() {
+  const t = getTotals();
+  ["cal","pro","fat","carb"].forEach(k => {
+    const goal = GOALS[k];
+    const p = pct(t[k], goal);
+    document.getElementById("tot-"+k).textContent = t[k];
+    document.getElementById("pb-"+k).style.width = p + "%";
+    document.getElementById("pct-"+k).textContent = p + "%";
+  });
+}
+
+function mealTotals(id) {
+  let cal=0; state[id].items.forEach(i=>cal+=i.cal); return Math.round(cal);
+}
+
+function render() {
+  document.getElementById("dateBadge").textContent = getDate();
+  const c = document.getElementById("mealsContainer");
+  c.innerHTML = "";
+  MEAL_DEFS.forEach(def => {
+    const ms = state[def.id];
+    const filtered = FOODS.filter(f => f.name.toLowerCase().includes((ms.search||"").toLowerCase()));
+    const div = document.createElement("div");
+    div.className = "meal-card";
+
+    const food = ms.selFood ? FOODS.find(f=>f.name===ms.selFood) : null;
+    const unit = ms.selUnit || (food ? food.unit : "g");
+    const preview = food && ms.qty ? calc(food, ms.qty, unit) : null;
+
+    let itemsHTML = ms.items.length === 0
+      ? `<div class="empty-msg">No items yet</div>`
+      : ms.items.map((item,idx) => `
+          <div class="food-row">
+            <div class="food-info">
+              <div class="food-name">${item.name}</div>
+              <div class="food-qty-label">${item.qty} ${item.unit}</div>
+              <div class="food-macros">P ${item.pro}g · F ${item.fat}g · C ${item.carb}g</div>
+            </div>
+            <span class="food-cal-val">${item.cal}</span>
+            <button class="del-btn" onclick="delItem('${def.id}',${idx})">✕</button>
+          </div>`).join("");
+
+    let addHTML = !ms.showAdd
+      ? `<button class="toggle-add" onclick="toggleAdd('${def.id}')">＋ Add food</button>`
+      : `
+        <input class="search-box" type="search" placeholder="🔍 Search foods..." value="${ms.search}"
+          oninput="setSearch('${def.id}',this.value)" autocomplete="off" />
+        <div class="food-chips">
+          ${filtered.map(f=>`<span class="chip${ms.selFood===f.name?' active':''}" onclick="selFood('${def.id}','${f.name}')">${f.name}</span>`).join("")}
+        </div>
+        ${food ? `
+          <div class="qty-row">
+            <input class="qty-in" type="number" inputmode="decimal" min="0" step="any"
+              placeholder="Qty" value="${ms.qty}" oninput="setQty('${def.id}',this.value)" />
+            <select class="unit-sel" onchange="setUnit('${def.id}',this.value)">
+              ${UNITS.map(u=>`<option value="${u}"${u===unit?' selected':''}>${u}</option>`).join("")}
+            </select>
+            <button class="add-item-btn" onclick="addItem('${def.id}')" ${!ms.qty?'disabled':''}>Add</button>
+          </div>
+          <div class="preview">${preview
+            ? `${preview.cal} kcal · P ${preview.pro}g · F ${preview.fat}g · C ${preview.carb}g`
+            : 'Enter quantity to preview'}</div>
+        ` : `<div class="preview">Select a food above</div>`}
+        <button class="done-btn" onclick="toggleAdd('${def.id}')">Done</button>
+      `;
+
+    div.innerHTML = `
+      <div class="meal-header">
+        <div class="meal-left">
+          <div class="meal-icon ${def.cls}">${def.icon}</div>
+          <div class="meal-title">${def.name}</div>
+        </div>
+        <div class="meal-kcal">${mealTotals(def.id)} kcal</div>
+      </div>
+      <div class="food-list">${itemsHTML}</div>
+      <div class="add-panel">${addHTML}</div>
+    `;
+    c.appendChild(div);
+  });
+  updateSummary();
+}
+
+function toggleAdd(id) {
+  state[id].showAdd = !state[id].showAdd;
+  if (!state[id].showAdd) { state[id].selFood=null; state[id].qty=""; state[id].search=""; }
+  saveState(); render();
+}
+function setSearch(id,v) { state[id].search=v; render(); }
+function selFood(id,name) { state[id].selFood=name; const f=FOODS.find(x=>x.name===name); state[id].selUnit=f?f.unit:"g"; state[id].qty=""; saveState(); render(); }
+function setQty(id,v) { state[id].qty=v; render(); }
+function setUnit(id,v) { state[id].selUnit=v; render(); }
+function addItem(id) {
+  const ms=state[id]; if(!ms.selFood||!ms.qty) return;
+  const food=FOODS.find(f=>f.name===ms.selFood); if(!food) return;
+  const unit=ms.selUnit||food.unit;
+  const n=calc(food,ms.qty,unit);
+  ms.items.push({name:food.name,qty:ms.qty,unit,...n});
+  ms.selFood=null; ms.qty="";
+  saveState(); render();
+}
+function delItem(id,idx) { state[id].items.splice(idx,1); saveState(); render(); }
+function showReset() { document.getElementById("resetOverlay").classList.add("show"); }
+function hideReset() { document.getElementById("resetOverlay").classList.remove("show"); }
+function doReset() {
+  MEAL_DEFS.forEach(m => state[m.id]={items:[],showAdd:false,search:"",selFood:null,qty:"",selUnit:null});
+  saveState(); hideReset(); render();
+}
+
+render();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
